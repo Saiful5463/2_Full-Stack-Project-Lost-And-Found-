@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body class="p-2 bg-gray-200">
+    
+    <nav class="flex items-center mb-2 border-none rounded-xl bg-white p-2 ">
+        <a href="index.html" class="flex items-center">
+            <img class="w-15" src="./Image/logo.png" alt="">
+            <h2 class="text-2xl font-bold">Lost <span class="font-normal">and</span> Found</h2>
+        
+        </a>
+        <div class="flex gap-20 ml-90">
+            
+            <p class="text-gray-400 font-bold">One Click Closer to What’s Lost</p>
+        </div>
+    </nav>
+
+    <section>
+        <div class="bg-white p-5 rounded-xl flex gap-10 justify-center items-center">
+            <h3 class="text-xl font-bold">Create a new post</h3>
+            <textarea class="p-3 border-1 rounded-xl" rows="2" cols="50" name="" id="textarea"></textarea>
+            <button onclick="post()" id="postbtn" class="btn text-white bg-blue-500">post</button>
+        </div>
+    </section>
+
+    <section class="bg-white my-2 p-2 rounded-xl">
+        <div id="postdiv" class="bg-gray-200 px-2 py-1 rounded-xl">
+            
+        </div>
+    </section>
+
+
+    <script src="post.js"></script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4/dist/full.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+
+</head>
+<body class="p-2 pb-0 bg-gray-200">
+    <nav class="flex items-center justify-between mb-2 border-none rounded-xl bg-white p-2">
+    <div class="flex items-center">
+    <!-- fixed invalid class: w-15 -> w-16 -->
+    <img class="w-16" src="./Image/logo.png" alt="Lost &amp; Found logo">
+    <h2 class="text-2xl font-bold ml-2">Lost <span class="font-normal">and</span> Found</h2>
+    </div>
+
+    <div class="flex gap-20">
+    <div class="flex gap-10">
+        <a href="post.html" class="hover:text-gray-500 font-semibold">Posts</a>
+    </div>
+    <p class="text-gray-400 font-bold">One Click Closer to What’s Lost</p>
+    </div>
+
+    <div class="flex items-center gap-3">
+    <div class="avatar">
+        <div class="ring-primary ring-offset-base-100 w-10 rounded-full ring-2 ring-offset-2">
+        <img src="https://img.daisyui.com/images/profile/demo/yellingcat@192.webp" alt="User avatar" />
+        </div>
+    </div>
+
+    <?php if ($me): ?>
+        <!-- Only show this when logged in -->
+        <a href="auth/logout.php" class="btn btn-primary btn-sm">Logout</a>
+    <?php endif; ?>
+    </div>
+</nav>
+
+<template id="item-card-template">
+    <div class="w-60 p-2 bg-white rounded-xl shadow">
+    <img class="w-full h-52 md:h-56 object-cover rounded-lg js-image" alt="item image">
+    <p class="font-semibold mt-1">Item: <span class="js-title"></span></p>
+    <p class="js-location"></p>
+    <p class="js-contact"></p>
+    <p class="text-xs text-gray-500 js-created"></p>
+    </div>
+</template>
+
+<!-- report section  -->
+    <section>
+        <div class="flex items-center justify-between border-none rounded-2xl rounded-b-none bg-white p-3 ">
+            <div>
+                <a href="lost.html" class="btn bg-blue-500 text-white">Report Lost Items</a>
+            </div>
+            <div>
+                <a href="found.html" class="btn bg-blue-500 text-white">Report Found Items</a>
+            </div>
+            <form id="search-form" class="flex gap-5">
+                <input id="search-input" class="text-center border border-gray-400 p-1 rounded-xl"
+                    placeholder="search items" type="search">
+                <button type="submit"><i class="fa-solid fa-magnifying-glass text-3xl hover:text-gray-400"></i></button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Founded and Lost Items -->
+    <section class="grid grid-cols-2">
+
+        <!-- Found Items -->
+        <div class="bg-white p-1">
+            <div class="rounded-xl bg-gray-200 p-2">
+            <div class="col-span-1 rounded-2xl">
+            <div class="bg-white rounded-xl py-2 mb-2">
+                <h1 class="text-4xl text-center font-semibold ">Found Items</h1>
+                <p class="text-center text-gray-500 text-sm">Looking for the owner</p>
+            </div>
+
+        <!-- show lost items -->
+        <div id="found-list" class="grid grid-cols-3 gap-4">
+            <!-- JS will inject FOUND cards here -->
+        </div>
+        </div>
+        </div>
+        </div>
+
+
+
+        <!-- Lost Items -->
+        <div class="bg-white p-1">
+            <div class="rounded-xl bg-gray-200 p-2">
+            <div class="col-span-1 rounded-2xl">
+            <div class="bg-white rounded-xl py-2 mb-2">
+                <h1 class="text-4xl text-center font-semibold ">Lost Items</h1>
+                <p class="text-center text-gray-500 text-sm">Have You Seen These?</p>
+            </div>
+
+        <!-- show lost items -->
+            <div id="lost-list" class="grid grid-cols-3 gap-4">
+                <!-- JS will inject LOST cards here -->
+            </div>
+        </div>
+        </div>
+        </div>
+    </section>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+        // show username + logout (index.html can't run PHP)
+        (async () => {
+            try {
+            const r = await fetch('auth/me.php', { credentials: 'same-origin' });
+            const j = await r.json();
+            if (j.ok && j.user) {
+                    const nameEl = document.getElementById('user-name');
+                    if (nameEl) {
+                        const name = (j.user.name || '').trim() || (j.user.email || '').split('@')[0];
+                nameEl.textContent = name;
+            nameEl.classList.remove('hidden');
+        }
+        const logoutEl = document.getElementById('logout-link');
+        if (logoutEl) logoutEl.classList.remove('hidden');
+        }
+    } catch {}
+    })();
+
+    async function renderList(type, containerId, q = '') {
+        const root = document.getElementById(containerId);
+        if (!root) return;
+        root.innerHTML = '';
+
+        // build URL with optional search
+        const url = new URL('api/items.php', window.location.href);
+        url.searchParams.set('type', type);
+        if (q && q.trim()) url.searchParams.set('q', q.trim());
+
+        try {
+            const res = await fetch(url.toString(), { credentials: 'same-origin' });
+            const data = await res.json();
+
+            if (!data.ok || !Array.isArray(data.items) || data.items.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'col-span-full text-gray-500';
+            p.textContent = q
+            ? `No ${type} items matching “${q}”.`
+            : (type === 'lost' ? 'No lost items yet.' : 'No found items yet.');
+            root.appendChild(p);
+            return;
+        }
+
+        const tpl = document.getElementById('item-card-template');
+        for (const it of data.items) {
+            const card = tpl.content.firstElementChild.cloneNode(true);
+
+            const img = card.querySelector('.js-image');
+            if (it.image_path) {
+                img.src = it.image_path;
+                img.alt = (type === 'lost' ? 'Lost' : 'Found') + ' item';
+                img.classList.remove('hidden');
+            } else {
+            img.classList.add('hidden');
+            }
+
+            card.querySelector('.js-title').textContent = it.title || '';
+            card.querySelector('.js-location').textContent =
+                (type === 'lost' ? 'Lost Location: ' : 'Found Location: ') + (it.location || '');
+            card.querySelector('.js-contact').textContent = it.contact ? ('Contact: ' + it.contact) : '';
+            card.querySelector('.js-created').textContent = '🕒 ' + (it.created_at || '');
+
+            root.appendChild(card);
+            }
+        } catch (e) {
+        const p = document.createElement('p');
+        p.className = 'col-span-full text-red-600';
+        p.textContent = 'Could not load ' + type + ' items.';
+        root.appendChild(p);
+        }
+    }
+
+    // helpers to (re)render both lists with current query
+    const input = document.getElementById('search-input');
+    const form  = document.getElementById('search-form');
+    const refresh = () => {
+        const q = input ? input.value : '';
+        renderList('found', 'found-list', q);
+        renderList('lost',  'lost-list',  q);
+    };
+
+    // initial load
+    refresh();
+
+    // submit = run search
+    if (form) {
+        form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        refresh();
+        });
+    }
+
+    // optional: live search (debounced)
+    if (input) {
+        let t;
+        input.addEventListener('input', () => {
+        clearTimeout(t);
+        t = setTimeout(refresh, 300);
+        });
+    }
+    });
+</script>
+
+</body>
+</html>
